@@ -11,6 +11,7 @@ class LEXER:
         self.VALID_CH = self.lydian.VALID_CH
         self.LITERALS = self.lydian.LITERALS
         self.VARIABLE_TABLE = self.lydian.VARIABLE_TABLE
+        self.line_num = 0
     
     def type_token(self,token,col,row, pre_tok):
         if token in self.S_OPERATORS:
@@ -29,13 +30,11 @@ class LEXER:
             return self.KEYWORDS["DATATYPES"][token]
         else:
             if token[0].isdigit():
-                print(f"{self.filename}:{col}:{row}    error : txt literal with preceeding digit is invalid")
-                print(f"{" " * (len(self.filename) - 1 )}{col} |    {token}")
+                print(f"{self.filename}:{col}:{row}    error : txt literal with preceeding digit is invalid - {token}")
                 sys.exit(-1)
             elif pre_tok and pre_tok[0][-6:] == "DATYPE":
                 if token in self.VARIABLE_TABLE:
-                    print(f"{self.filename}:{col}:{row} error: double declaration of variable")
-                    print(f"{" " * (len(self.filename) - 1 )}{col} |    {token}")
+                    print(f"{self.filename}:{col}:{row} error: double declaration of variable '{token}'")
                     sys.exit(-1)
 
                 self.VARIABLE_TABLE[token] = pre_tok[0]
@@ -45,9 +44,10 @@ class LEXER:
                 return "AD_IDEN_F"  # Already Declared Identifier
 
             else:
-                return "AD_IDEN_F"  # Already Declared Identifier
+                print(f"{self.filename}:{col}:{row} error: undeclared variable '{token}'")
+                sys.exit(-1)
     
-    def split_tokens(self, filename, line, line_num):
+    def split_tokens(self, line):
         tokens = []
         st_idx = 0
         end_idx = 0
@@ -62,8 +62,7 @@ class LEXER:
                 pre_tok = tokens[len(tokens) - 1]
             
             if i not in self.VALID_CH:
-                print(f"{self.filename}:{line_num}:{end_idx+1}    error : invalid character")
-                print(f"{" " * (len(self.filename) - 1 )}{line_num} |    {i}")
+                print(f"{self.filename}:{self.line_num}:{end_idx+1}    error : invalid character '{i}'")
                 sys.exit(-1)
                 
             elif in_string and i != '"':
@@ -74,18 +73,18 @@ class LEXER:
                 
             elif i == " ":                    
                 if st_idx != end_idx:
-                    tokens.append((self.type_token(line[st_idx:end_idx],line_num,st_idx,pre_tok),line[st_idx:end_idx]))
+                    tokens.append((self.type_token(line[st_idx:end_idx],self.line_num,st_idx,pre_tok),line[st_idx:end_idx]))
                 end_idx += 1
                 st_idx = end_idx
             
             elif i == '"':
                 if in_string:
                     string = line[st_idx-1:end_idx+1]
-                    tokens.append((self.type_token(string,line_num,st_idx,pre_tok),string))
+                    tokens.append((self.type_token(string,self.line_num,st_idx,pre_tok),string))
                     in_string = False
                 else:
                     if st_idx != end_idx:
-                        tokens.append((self.type_token(line[st_idx:end_idx],line_num,st_idx,pre_tok),line[st_idx:end_idx]))
+                        tokens.append((self.type_token(line[st_idx:end_idx],self.line_num,st_idx,pre_tok),line[st_idx:end_idx]))
                     in_string = True
                         
                 end_idx += 1
@@ -93,23 +92,23 @@ class LEXER:
             
             elif i in self.SEPARATORS:
                 if st_idx != end_idx:
-                    tokens.append((self.type_token(line[st_idx:end_idx],line_num,st_idx,pre_tok),line[st_idx:end_idx]))
-                tokens.append((self.type_token(i,line_num,st_idx,pre_tok),i))
+                    tokens.append((self.type_token(line[st_idx:end_idx],self.line_num,st_idx,pre_tok),line[st_idx:end_idx]))
+                tokens.append((self.type_token(i,self.line_num,st_idx,pre_tok),i))
                 end_idx += 1
                 st_idx = end_idx
                 
             elif i in self.S_OPERATORS:
-                if i == "-" or i == "+" and len(tokens) > 0 and tokens[len(tokens) - 1][0][-2:] == "OP":
+                if (i == "-" or i == "+") and len(tokens) > 0 and tokens[len(tokens) - 1][0][-2:] == "OP":
                     end_idx += 1
                     continue
                     
-                elif i == "-" or i == "+" and len(tokens) > 0 and tokens[len(tokens) - 1][0][-2:] == "SP":
+                elif (i == "-" or i == "+") and len(tokens) > 0 and tokens[len(tokens) - 1][0][-2:] == "SP":
                     end_idx += 1
                     continue
                     
                 if st_idx != end_idx:
-                    tokens.append((self.type_token(line[st_idx:end_idx],line_num,st_idx,pre_tok),line[st_idx:end_idx]))
-                tokens.append((self.type_token(i,line_num,st_idx,pre_tok),i))
+                    tokens.append((self.type_token(line[st_idx:end_idx],self.line_num,st_idx,pre_tok),line[st_idx:end_idx]))
+                tokens.append((self.type_token(i,self.line_num,st_idx,pre_tok),i))
                 end_idx += 1
                 st_idx = end_idx
             
@@ -120,12 +119,11 @@ class LEXER:
                 end_idx += 1
         
         if in_string:
-            print(f"{self.filename}:{line_num}:{st_idx-1}    error : unterminated txt literal")
-            print(f"{" " * (len(self.filename) - 1 )}{line_num} |    {line[st_idx-1:end_idx]}")
+            print(f"{self.filename}:{self.line_num}:{st_idx-1}    error : unterminated txt literal - {line[st_idx-1:end_idx]}")
             sys.exit(-1)
             
         if st_idx != end_idx:
-            tokens.append((self.type_token(line[st_idx:end_idx],line_num,st_idx,pre_tok),line[st_idx:end_idx]))
+            tokens.append((self.type_token(line[st_idx:end_idx],self.line_num,st_idx,pre_tok),line[st_idx:end_idx]))
             
         if len(tokens) == 0:
             return None
@@ -138,9 +136,12 @@ class LEXER:
         except ValueError:
             return False
     
-    def tokenize(self, line, filename, line_num):
+    def get_filename(self, filename):
         self.filename = filename
-        tokens = self.split_tokens(filename, line, line_num)
+    
+    def tokenize(self, line):
+        self.line_num += 1
+        tokens = self.split_tokens(line)
         
         if not tokens:
             return None

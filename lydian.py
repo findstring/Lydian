@@ -1,4 +1,5 @@
 from lexer import LEXER
+from parser import PARSER
 import sys
 
 KEYWORDS = {"DATATYPES" : {"num":"INT_DATYPE",
@@ -37,7 +38,7 @@ LITERALS = {"BOOLEAN":{"true":"TRUE_LI_RAL",
 
 class LYDIAN:
     def __init__(self):
-        self.VERSION = "v0.0.1"
+        self.VERSION = "v0.1.0"
         self.KEYWORDS = KEYWORDS
         self.S_OPERATORS = S_OPERATORS
         self.A_OPERATORS = A_OPERATORS
@@ -46,9 +47,12 @@ class LYDIAN:
         self.VARIABLE_TABLE = {}
         self.VALID_CH = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_+/*-= "()0123456789\n'
         self.LEXER = LEXER(self)
+        self.PARSER = PARSER(self)
     
     def compile_file(self, filename):
         self.filename = filename
+        self.LEXER.get_filename(filename)
+        self.PARSER.get_filename(filename)
         fp = open(self.filename, "r")
         if fp is None:
             print("Compile Error: Unable to Open",self.filename)
@@ -56,12 +60,16 @@ class LYDIAN:
             
         line_num = 1
         for line in fp:
-            tokens = self.LEXER.tokenize(line, filename, line_num)
+            tokens = self.LEXER.tokenize(line)
+            print(f"TOKENS of Line {line_num}------> \n\n" ,tokens)
+            print(f"\n\n")
             if not tokens:
                 continue
-            print(tokens)
+            ast = self.PARSER.parse(tokens)
+            print(f"AST TREE of Line {line_num}------>\n")
+            ast.display()
+            print(f"\n\n")
             line_num += 1
-        print(self.VARIABLE_TABLE)
 
 if __name__ == "__main__":
     if (len(sys.argv) < 2):

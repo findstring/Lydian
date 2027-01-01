@@ -1,5 +1,4 @@
-num x = 10
-num y is 10 add 10
-num z = x + (y * x)
-
-txt name = "Lydian Lang"
+num a = 10
+num b is 10
+num c equals 10
+num x = a + b * c - 10
